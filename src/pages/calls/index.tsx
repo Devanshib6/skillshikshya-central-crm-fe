@@ -1,6 +1,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   PhoneIncoming,
   MessageCircle,
   PhoneOutgoing,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { DateRange } from "@/components/date-range";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -35,6 +37,8 @@ import { LogCallDialog } from "@/pages/leads/components/log-call-dialog";
 import { useCalls, useCallsSummary } from "@/hooks/use-calls";
 import { useLeadStatuses } from "@/hooks/use-lead-config";
 import { useUsers } from "@/hooks/use-users";
+import { apiErrorMessage } from "@/lib/api";
+import { callsService } from "@/services/calls.service";
 import { OutcomeBadge } from "@/pages/leads/components/lead-badges";
 import { CallRecordingPlayer } from "@/pages/leads/components/voice-notes";
 import { formatDateTime, formatDue, formatDuration, formatPhone } from "@/lib/leads-format";
@@ -208,6 +212,7 @@ export default function CallsPage() {
   const users = useUsers(1, 100, "", true);
   const { can } = useRole();
   const [adding, setAdding] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -245,17 +250,36 @@ export default function CallsPage() {
   const rows = list.data?.results ?? [];
   const count = list.data?.count ?? 0;
 
+  async function exportCalls() {
+    setExporting(true);
+    try {
+      // What is in the search box now, even if the list is still waiting for it.
+      await callsService.exportCsv({ ...filters, search: search.trim() || undefined });
+    } catch (e) {
+      toast.error(apiErrorMessage(e, "Could not export the calls"));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.48px]">Calls</h1>
         </div>
-        {can("leads.log_activity") && (
-          <Button aria-keyshortcuts="N" variant="brand" onClick={() => setAdding(true)}>
-            <Plus /> Add call
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {can("leads.export") && (
+            <Button variant="outline" loading={exporting} disabled={exporting} onClick={() => void exportCalls()}>
+              <Download /> Export CSV
+            </Button>
+          )}
+          {can("leads.log_activity") && (
+            <Button aria-keyshortcuts="N" variant="brand" onClick={() => setAdding(true)}>
+              <Plus /> Add call
+            </Button>
+          )}
+        </div>
       </div>
 
       <LogCallDialog open={adding} onClose={() => setAdding(false)} pickLead />
