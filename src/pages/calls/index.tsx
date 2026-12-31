@@ -12,9 +12,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { DailyBarChart, MeterList } from "@/components/charts";
 import { DateRange } from "@/components/date-range";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -284,7 +285,7 @@ export default function CallsPage() {
 
       <LogCallDialog open={adding} onClose={() => setAdding(false)} pickLead />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Kpi
           label="Calls"
           value={s?.calls}
@@ -298,6 +299,51 @@ export default function CallsPage() {
           value={s?.average_seconds ? formatDuration(s.average_seconds) : "—"}
           loading={summary.isLoading}
         />
+        <Kpi
+          label="Connect rate"
+          value={`${s?.connect_rate ?? 0}%`}
+          sub={s && `${s.connected} of ${s.calls} connected`}
+          loading={summary.isLoading}
+        />
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-3">
+        <Card className="min-w-0 lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Calls per day</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {summary.isLoading ? (
+              <Skeleton className="h-48 w-full" />
+            ) : (
+              <DailyBarChart
+                data={(s?.per_day ?? []).map((d) => ({ date: d.date, value: d.calls }))}
+                unit={["call", "calls"]}
+                emptyText="No calls to chart"
+              />
+            )}
+          </CardContent>
+        </Card>
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="text-base">Top callers</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {summary.isLoading ? (
+              <Skeleton className="h-48 w-full" />
+            ) : s?.top_callers.length ? (
+              <MeterList
+                rows={s.top_callers.map((c) => ({
+                  label: c.name,
+                  value: c.calls,
+                  share: (c.calls / s.top_callers[0].calls) * 100,
+                }))}
+              />
+            ) : (
+              <p className="text-muted-foreground text-sm">No calls yet</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <div className="bg-card overflow-hidden rounded-lg border">
