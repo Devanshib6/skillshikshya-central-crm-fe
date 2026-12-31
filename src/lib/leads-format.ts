@@ -3,25 +3,24 @@
 /** Nepal timezone offset */
 export const NEPAL_OFFSET = "+05:45";
 
+/** The moment `d` written in Nepal time: "2026-07-22T17:06:49+05:45".
+ *  Whatever the browser's own time zone is, so a laptop set to UTC still saves Nepal time.
+ */
 export function formatDateToNepalIso(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const h = String(d.getHours()).padStart(2, "0");
-  const min = String(d.getMinutes()).padStart(2, "0");
-  const s = String(d.getSeconds()).padStart(2, "0");
-  return `${y}-${m}-${day}T${h}:${min}:${s}${NEPAL_OFFSET}`;
+  const { date, time } = nepalParts(d.toISOString());
+  return `${date}T${time}${NEPAL_OFFSET}`;
 }
 
 /** Convert a local datetime string (from <input type="datetime-local">) to ISO with Nepal offset.
- *  The input has no timezone info — we assume the user intends Nepal time.
+ *  The input has no timezone info — we assume the user intends Nepal time, so the typed
+ *  date and time are kept as they are, whatever the browser's time zone.
  *  Output: "2026-07-22T17:06:49+05:45"
  */
 export function toNepalIso(local: string): string {
   if (!local) return "";
-  const d = new Date(local);
-  if (isNaN(d.getTime())) return local;
-  return formatDateToNepalIso(d);
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?/.exec(local);
+  if (!m) return local;
+  return `${m[1]}T${m[2]}${m[3] ?? ":00"}${NEPAL_OFFSET}`;
 }
 
 export function formatNPR(amount: number | null | undefined): string {
