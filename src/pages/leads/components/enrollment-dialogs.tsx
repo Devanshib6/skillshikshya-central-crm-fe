@@ -347,7 +347,7 @@ function PaymentForm({
   const left = target ? Number(target.remaining_amount) : null;
 
   const [amount, setAmount] = useState("");
-  // Local time with the Nepal offset, so the box shows the time on the clock.
+  // Now in Nepal time, whatever the browser's time zone, so the box shows the time in Nepal.
   const [paidAt, setPaidAt] = useState(() => formatDateToNepalIso(new Date()));
   const [account, setAccount] = useState<number | null>(lastAccount);
   const [reference, setReference] = useState("");
@@ -587,6 +587,7 @@ function PaymentForm({
                 value={paidAt.slice(0, 16)}
                 onChange={(e) => setPaidAt(toNepalIso(e.target.value))}
               />
+              {serverErrors.payment_date ? <FieldError>{serverErrors.payment_date}</FieldError> : null}
             </div>
             <div className="grid gap-2">
               <Label htmlFor="payment-notes">Notes</Label>
