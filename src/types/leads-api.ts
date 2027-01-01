@@ -274,6 +274,9 @@ export type ApiCallDirection = "inbound" | "outbound" | "whatsapp";
 export interface ApiLeadCall {
   id: number;
   lead: number;
+  /** A call logged on a refund case: its id, and who was called. */
+  refund_case?: number | null;
+  contact?: "student" | "parent" | "other";
   call_timestamp: string;
   direction: ApiCallDirection;
   /** User FK id of who made the call (backend requires it). */
@@ -1566,6 +1569,28 @@ export interface ApiLeadSheetRow {
   enrollment_status: string;
   columns: [string, string][];
   imported_at: string;
+  /** The last change from the Ledger's Edit; null for rows never edited. */
+  edited_by?: number | null;
+  edited_by_name?: string | null;
+  edited_at?: string | null;
+  /** Every change, oldest first: each field maps to [old, new]. */
+  edits?: ApiLeadSheetRowEdit[];
+}
+
+export interface ApiLeadSheetRowEdit {
+  at: string;
+  by: number | null;
+  by_name: string | null;
+  changes: Partial<Record<"course_name" | "call_status" | "enrollment_status" | "remarks", [string, string]>>;
+}
+
+/** PATCH a sheet row: only what changes. `remarks` is the row's Remarks column. */
+export interface ApiLeadSheetRowBody {
+  course_name?: string;
+  call_status?: string;
+  /** "Enrolled", "Not Enrolled" or "". Enrolled lets them repeat a batch for free. */
+  enrollment_status?: string;
+  remarks?: string;
 }
 
 /** A lead on Ledger, with its newest sheet row. */
